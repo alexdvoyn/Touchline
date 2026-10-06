@@ -1,0 +1,385 @@
+// Touchline domain model. Multi-tenant by Club; everything else hangs off Club/Team.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PLATFORM_ADMIN
+  CLUB_ADMIN
+  HEAD_COACH
+  ASSISTANT_COACH
+  ANALYST
+  PHYSIO
+  PLAYER
+}
+
+enum PlayerStatus {
+  AVAILABLE
+  UNAVAILABLE
+  INJURED
+  SUSPENDED
+  DOUBTFUL
+}
+
+enum DominantFoot {
+  LEFT
+  RIGHT
+  BOTH
+}
+
+enum Position {
+  GK
+  RB
+  CB
+  LB
+  RWB
+  LWB
+  CDM
+  CM
+  CAM
+  RM
+  LM
+  RW
+  LW
+  ST
+}
+
+enum Severity {
+  MINOR
+  MODERATE
+  SEVERE
+}
+
+enum EventKind {
+  TRAINING
+  MATCH
+}
+
+enum ResponseStatus {
+  PENDING
+  YES
+  NO
+  MAYBE
+}
+
+enum SessionStatus {
+  DRAFT
+  PLANNED
+  COMPLETED
+  CANCELLED
+}
+
+enum Intensity {
+  LOW
+  MEDIUM
+  HIGH
+  MAX
+}
+
+enum FixtureStatus {
+  SCHEDULED
+  COMPLETED
+  POSTPONED
+}
+
+enum SquadRole {
+  STARTER
+  BENCH
+  OUT
+}
+
+model Club {
+  id          String   @id @default(cuid())
+  name        String
+  slug        String   @unique
+  shortName   String
+  primaryHex  String   @default("#0f766e")
+  city        String?
+  createdAt   DateTime @default(now())
+  teams       Team[]
+  seasons     Season[]
+  memberships Membership[]
+  players     Player[]
+  reports     ReportSnapshot[]
+}
+
+model Season {
+  id        String   @id @default(cuid())
+  clubId    String
+  name      String
+  startsOn  DateTime
+  endsOn    DateTime
+  isCurrent Boolean  @default(false)
+  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  sessions  TrainingSession[]
+  fixtures  Fixture[]
+
+  @@unique([clubId, name])
+}
+
+model Team {
+  id          String   @id @default(cuid())
+  clubId      String
+  name        String
+  level       String   @default("Senior")
+  competition String?
+  createdAt   DateTime @default(now())
+  club        Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  players     Player[]
+  memberships Membership[]
+  sessions    TrainingSession[]
+  fixtures    Fixture[]
+  requests    AvailabilityRequest[]
+
+  @@unique([clubId, name])
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  memberships  Membership[]
+  player       Player?
+}
+
+model Membership {
+  id     String @id @default(cuid())
+  userId String
+  clubId String
+  teamId String?
+  role   Role
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  club   Club   @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  team   Team?  @relation(fields: [teamId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, clubId])
+}
+
+model Player {
+  id            String       @id @default(cuid())
+  clubId        String
+  teamId        String
+  userId        String?      @unique
+  firstName     String
+  lastName      String
+  squadNumber   Int?
+  position      Position
+  altPosition   Position?
+  dominantFoot  DominantFoot @default(RIGHT)
+  email         String?
+  phone         String?
+  dateOfBirth   DateTime?
+  status        PlayerStatus @default(AVAILABLE)
+  statusNote    String?
+  returnDate    DateTime?
+  fitnessNotes  String?
+  coachNotes    String?
+  createdAt     DateTime     @default(now())
+  club          Club         @relation(fields: [clubId], references: [id], onDelete: Cascade)
+  team          Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  user          User?        @relation(fields: [userId], references: [id], onDelete: SetNull)
+  injuries      Injury[]
+  responses     AvailabilityResponse[]
+  attendance    AttendanceRecord[]
+  squadEntries  MatchdaySquadEntry[]
+
+  @@index([teamId, status])
+}
+
+model Injury {
+  id          String    @id @default(cuid())
+  playerId    String
+  description String
+  bodyPart    String?
+  severity    Severity  @default(MINOR)
+  startedOn   DateTime
+  expectedReturn DateTime?
+  returnedOn  DateTime?
+  notes       String?
+  player      Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@index([playerId])
+}
+
+model AvailabilityRequest {
+  id        String    @id @default(cuid())
+  teamId    String
+  kind      EventKind
+  title     String
+  eventDate DateTime
+  dueAt     DateTime?
+  sessionId String?   @unique
+  fixtureId String?   @unique
+  createdAt DateTime  @default(now())
+  team      Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  session   TrainingSession? @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  fixture   Fixture?  @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  responses AvailabilityResponse[]
+
+  @@index([teamId, eventDate])
+}
+
+model AvailabilityResponse {
+  id          String         @id @default(cuid())
+  requestId   String
+  playerId    String
+  status      ResponseStatus @default(PENDING)
+  note        String?
+  respondedAt DateTime?
+  request     AvailabilityRequest @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  player      Player         @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([requestId, playerId])
+}
+
+model TrainingSession {
+  id            String        @id @default(cuid())
+  teamId        String
+  seasonId      String?
+  title         String
+  objective     String        @default("")
+  levelTag      String        @default("Senior")
+  scheduledAt   DateTime?
+  durationMin   Int           @default(90)
+  status        SessionStatus @default(DRAFT)
+  isTemplate    Boolean       @default(false)
+  tags          String[]
+  equipment     String[]
+  coachingPoints String[]
+  playerNotes   String        @default("")
+  staffNotes    String        @default("")
+  shareToken    String        @unique @default(cuid())
+  sharedWithPlayers Boolean   @default(false)
+  aiGenerated   Boolean       @default(false)
+  sourceSessionId String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+  team          Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  season        Season?       @relation(fields: [seasonId], references: [id], onDelete: SetNull)
+  blocks        TrainingBlock[]
+  scenes        SimulationScene[]
+  attendance    AttendanceRecord[]
+  request       AvailabilityRequest?
+
+  @@index([teamId, scheduledAt])
+}
+
+model TrainingBlock {
+  id            String   @id @default(cuid())
+  sessionId     String
+  order         Int
+  name          String
+  phase         String   @default("Main")
+  objective     String   @default("")
+  description   String   @default("")
+  durationMin   Int      @default(15)
+  intensity     Intensity @default(MEDIUM)
+  pitchArea     String   @default("Half pitch")
+  playerCount   Int      @default(12)
+  equipment     String[]
+  coachingPoints String[]
+  transitionNote String  @default("")
+  session       TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  scenes        SimulationScene[]
+
+  @@index([sessionId, order])
+}
+
+// Scene payload is validated by the Zod schema in src/modules/simulation/schema.ts
+model SimulationScene {
+  id        String   @id @default(cuid())
+  sessionId String
+  blockId   String?
+  order     Int
+  name      String
+  data      Json
+  session   TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  block     TrainingBlock?  @relation(fields: [blockId], references: [id], onDelete: SetNull)
+
+  @@index([sessionId, order])
+}
+
+model AttendanceRecord {
+  id        String  @id @default(cuid())
+  sessionId String
+  playerId  String
+  attended  Boolean
+  session   TrainingSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  player    Player  @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([sessionId, playerId])
+}
+
+model Fixture {
+  id           String        @id @default(cuid())
+  teamId       String
+  seasonId     String?
+  opponent     String
+  competition  String?
+  kickoffAt    DateTime
+  venue        String?
+  isHome       Boolean       @default(true)
+  status       FixtureStatus @default(SCHEDULED)
+  goalsFor     Int?
+  goalsAgainst Int?
+  preMatchPlan String        @default("")
+  tacticalNotes String       @default("")
+  captainId    String?
+  setPieces    Json?
+  squadShared  Boolean       @default(false)
+  createdAt    DateTime      @default(now())
+  team         Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  season       Season?       @relation(fields: [seasonId], references: [id], onDelete: SetNull)
+  squad        MatchdaySquadEntry[]
+  boards       TacticalBoard[]
+  request      AvailabilityRequest?
+
+  @@index([teamId, kickoffAt])
+}
+
+model MatchdaySquadEntry {
+  id        String    @id @default(cuid())
+  fixtureId String
+  playerId  String
+  role      SquadRole
+  slot      String?
+  fixture   Fixture   @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+  player    Player    @relation(fields: [playerId], references: [id], onDelete: Cascade)
+
+  @@unique([fixtureId, playerId])
+}
+
+// plan is "A" or "B"; scenes payload validated by src/modules/matchday/schema.ts
+model TacticalBoard {
+  id        String   @id @default(cuid())
+  fixtureId String
+  plan      String
+  name      String
+  formation String
+  notes     String   @default("")
+  scenes    Json
+  shared    Boolean  @default(false)
+  updatedAt DateTime @updatedAt
+  fixture   Fixture  @relation(fields: [fixtureId], references: [id], onDelete: Cascade)
+
+  @@unique([fixtureId, plan])
+}
+
+// Metadata for generated/saved reports. Future: scheduled PDF exports.
+model ReportSnapshot {
+  id        String   @id @default(cuid())
+  clubId    String
+  kind      String
+  title     String
+  params    Json?
+  createdAt DateTime @default(now())
+  club      Club     @relation(fields: [clubId], references: [id], onDelete: Cascade)
+}
