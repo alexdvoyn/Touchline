@@ -10,6 +10,8 @@ cp .env.example .env
 npm run setup                      # generate client, push schema, seed
 ```
 
+After setup, visit `/register` to create your own club admin account. The seed still adds the sample Liffey Rovers workspace for local demos and testing.
+
 For migration-based workflows use `npm run db:migrate`. `npm run db:reset` wipes and reseeds a dev database.
 
 ## Seeding

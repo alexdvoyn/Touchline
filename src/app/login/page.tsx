@@ -10,9 +10,9 @@ export default function LoginPage() {
         </div>
         <div>
           <h1 className="max-w-md text-4xl font-semibold leading-tight">One system for training and matchday preparation.</h1>
-          <p className="mt-4 max-w-md text-slate-400">Replace WhatsApp chaos and scattered notes: squad availability, session planning, visual simulation and tactics, built around the coaching week.</p>
+          <p className="mt-4 max-w-md text-slate-400">Create your own club workspace, add your squad, plan sessions and manage matchdays without relying on demo data.</p>
         </div>
-        <p className="text-xs text-slate-500">Demo club: Liffey Rovers FC · Senior Men</p>
+        <p className="text-xs text-slate-500">Club admin accounts can create their own club, team and player list.</p>
       </div>
       <div className="flex items-center justify-center p-6">
         <LoginForm />
