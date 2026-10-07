@@ -90,7 +90,7 @@ async function startSession(input: {
   });
 }
 
-export async function login(_prev: LoginState | undefined, formData: FormData): Promise<LoginState | void> {
+export async function login(_prev: LoginState | void, formData: FormData): Promise<LoginState | void> {
   const parsed = loginSchema.safeParse({
     email: String(formData.get("email") ?? "").trim().toLowerCase(),
     password: formData.get("password"),
@@ -125,7 +125,7 @@ export async function login(_prev: LoginState | undefined, formData: FormData): 
   redirect(destination);
 }
 
-export async function register(_prev: RegisterState | undefined, formData: FormData): Promise<RegisterState | void> {
+export async function register(_prev: RegisterState | void, formData: FormData): Promise<RegisterState | void> {
   const values = registerValues(formData);
   const parsed = registerSchema.safeParse({
     ...values,

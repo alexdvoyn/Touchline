@@ -7,7 +7,14 @@ import { Field, Input } from "@/components/ui/form";
 import { register } from "@/modules/auth/actions";
 
 export function RegisterForm() {
-  const [state, action, pending] = useActionState(register, undefined);
+  const [state, action, pending] = useActionState(register, {
+    values: {
+      name: "",
+      email: "",
+      clubName: "",
+      teamName: "First Team",
+    },
+  });
   const values = state?.values;
 
   return (

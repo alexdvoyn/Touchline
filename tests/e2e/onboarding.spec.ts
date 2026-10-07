@@ -8,7 +8,7 @@ test("club admin can register and add the first player", async ({ page }) => {
   await page.goto("/register");
   await page.getByLabel("Your name").fill("Taylor Rivers");
   await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill("touchline123");
+  await page.getByLabel(/^Password$/).fill("touchline123");
   await page.getByLabel("Confirm password").fill("touchline123");
   await page.getByLabel("Club name").fill(clubName);
   await page.getByLabel("First team name").fill("Women Firsts");

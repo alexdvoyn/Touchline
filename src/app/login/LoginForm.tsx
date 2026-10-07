@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/form";
 
 export function LoginForm() {
-  const [state, action, pending] = useActionState(login, undefined);
+  const [state, action, pending] = useActionState(login, { email: "" });
   return (
     <div className="w-full max-w-sm">
       <h2 className="text-2xl font-semibold">Sign in</h2>
