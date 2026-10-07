@@ -34,7 +34,9 @@ npm run setup                 # prisma generate + db push + seed demo club
 npm run dev                   # http://localhost:3000
 ```
 
-### Demo logins (password `touchline123`)
+Open `http://localhost:3000/register` to create your own club admin account, or use the seeded demo workspace below.
+
+### Demo logins for the seeded sample club (password `touchline123`)
 
 | Role | Email |
 | --- | --- |
